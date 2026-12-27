@@ -277,11 +277,15 @@ html.mq-mobile .filterToggle{display:inline-flex}
 html.mq-mobile .filterBar{padding:10px 14px}
 html.mq-mobile .fcontrols{display:none;flex-direction:column;align-items:flex-start;gap:12px;width:100%;margin-top:10px}
 html.mq-mobile .filterBar.filterOpen .fcontrols{display:flex}
-html.mq-mobile .shell{flex-direction:column}
-html.mq-mobile nav{position:static;width:100%;height:auto;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line)}
-html.mq-mobile nav .grp{display:none}
-html.mq-mobile nav button{width:auto;flex:0 0 auto;white-space:nowrap;padding:8px 12px;margin:0}
-html.mq-mobile nav button.on::before{display:none}
+html.mq-mobile .shell{flex-direction:row}
+html.mq-mobile nav{position:fixed;left:0;top:58px;bottom:0;width:240px;z-index:60;display:flex;flex-direction:column;flex-wrap:nowrap;overflow-y:auto;gap:2px;padding:12px 10px;border-right:1px solid var(--line);box-shadow:2px 0 12px rgba(0,0,0,.18);transform:translateX(-100%);transition:transform .22s ease;background:var(--card)}
+html.mq-mobile body.nav-open nav{transform:translateX(0)}
+html.mq-mobile nav .grp{display:flex}
+html.mq-mobile nav button{width:100%;flex:none;white-space:nowrap;padding:9px 12px;margin:0}
+html.mq-mobile nav button.on::before{display:block}
+.nav-mask{display:none}
+html.mq-mobile .nav-mask{position:fixed;left:0;right:0;top:58px;bottom:0;background:rgba(20,26,40,.4);z-index:55}
+html.mq-mobile body.nav-open .nav-mask{display:block}
 html.mq-mobile .kpis{grid-template-columns:repeat(2,1fr);gap:8px}
 html.mq-mobile .kpi{padding:10px 12px}
 html.mq-mobile .kpi .v{font-size:20px}
@@ -336,6 +340,7 @@ html.mq-mobile .mbox{max-width:94vw;padding:16px}
   <div class="grp" data-grp><span class="gt">系统</span><span class="arrow">▾</span></div>
   <button data-view="data"><span class="ic">⚙</span>数据与口径</button>
 </nav>
+<div class="nav-mask" id="navMask"></div>
 <main>
   <div class="filterBar" id="filterBar">
     <button class="filterToggle" id="filterToggle">筛选 ▾</button>
@@ -419,6 +424,15 @@ html.mq-mobile .mbox{max-width:94vw;padding:16px}
         <div id="qaTreeCards"></div>
         <div class="chart tall" id="qaTreeChart" style="display:none"></div>
       </div>
+    <div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <span style="font-weight:600">答疑时效口径</span>
+      <span class="seg sm" id="qaTimeSeg">
+        <button data-v="1-4">1–4月</button>
+        <button data-v="5-8">5–8月</button>
+        <button data-v="9-12">9–12月</button>
+        <button data-v="all" class="on">全年合计</button>
+      </span>
+    </div>
     <div class="grid qaPieGrid">
       <div class="card"><h2>四大队学员占比</h2><div class="sub">本月答疑学员，按学科大队归类</div><div class="chart" id="pieQaTeam"></div></div>
       <div class="card"><h2>小分队学员占比</h2><div class="sub">各全职小队本月答疑学员（全职+兼职）</div><div class="chart" id="pieQaSquad"></div></div>
@@ -646,8 +660,8 @@ html.mq-mobile .mbox{max-width:94vw;padding:16px}
 <script src="assets/xlsx.full.min.js"></script>
 <script src="assets/china.js"></script>
 <script src="assets/cities.js?v=55"></script>
-<script src="data.js?v=106"></script>
-<script src="teachers.js?v=106"></script>
-<script src="app.js?v=106"></script>
+<script src="data.js?v=108"></script>
+<script src="teachers.js?v=108"></script>
+<script src="app.js?v=108"></script>
 </body>
 </html>

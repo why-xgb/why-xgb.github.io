@@ -49,9 +49,17 @@ const TIME_ALIAS={
   '王馨悦':'Wang馨悦','徐佳成':'Xu徐','木木':'Mu木','王泽俊':'Wang泽俊',
   '小鱼':'Xiao小鱼','小璇':'Xiao小璇','羊怀远':'Yang羊','雷宇扬':'Lei雷'
 };
-function readTime(){try{return JSON.parse(localStorage.getItem(TIME_KEY)||'null');}catch(e){return null;}}
+function readTime(){try{const v=localStorage.getItem(TIME_KEY);if(v!=null)return JSON.parse(v);}catch(e){}return window.__PRESET_TIME__||null;}
 function writeTime(d){try{localStorage.setItem(TIME_KEY,JSON.stringify(d));}catch(e){}}
 let TIME_DATA=readTime();
+let TIME_SEG='all';
+const TIME_SEG_LABEL={'1-4':'1–4月 · 平均答疑时长（分钟）','5-8':'5–8月 · 平均答疑时长（分钟）','9-12':'9–12月 · 平均答疑时长（分钟）','all':'1–8月合计 · 平均答疑时长（分钟）'};
+/* 当前选中段的 teacherAvg；兼容旧版本地快照（顶层 teacherAvg）与新分段结构；9-12 段缺表返回 null */
+function timeSegData(){
+  if(!TIME_DATA)return null;
+  if(TIME_DATA.segments)return TIME_DATA.segments[TIME_SEG]||null;
+  return TIME_DATA;
+}
 
 /* ===== 答疑学员数（月度明细表，取上月最终取值；独立快照，不跟随顶部月度筛选）===== */
 const STU_KEY='wz_qa_stu';
@@ -132,7 +140,8 @@ function parseTimeWorkbook(buf,fileName){
 }
 /* 老师等权：成员各自平均时长再求算术平均；无数据成员跳过 */
 function timeAvgOf(names){
-  const list=names.map(x=>TIME_DATA&&TIME_DATA.teacherAvg[x]).filter(Boolean);
+  const seg=timeSegData();
+  const list=names.map(x=>seg&&seg.teacherAvg[x]).filter(Boolean);
   if(!list.length)return null;
   return +(list.reduce((s,x)=>s+x.avg,0)/list.length).toFixed(1);
 }
@@ -157,11 +166,13 @@ function hbarTime(id,rows){
 }
 function renderQaTime(){
   const subS=$('subQaTimeSquad'),subL=$('subQaTimeLib');
-  if(!TIME_DATA){
-    subS.textContent='数据待补充';subL.textContent='数据待补充';
+  const seg=timeSegData();
+  if(!seg||!seg.teacherAvg||!Object.keys(seg.teacherAvg).length){
+    const tip=TIME_SEG==='9-12'?'9–12月时效表待导入':'数据待补充';
+    subS.textContent=tip;subL.textContent=tip;
     qaPiePlaceholder('pieQaTimeSquad');qaPiePlaceholder('pieQaTimeLib');renderQaKpi();return;
   }
-  const label='5–8月 · 平均答疑时长（分钟）';
+  const label=TIME_SEG_LABEL[TIME_SEG]||TIME_SEG_LABEL.all;
   subS.textContent=label;subL.textContent=label;
   hbarTime('pieQaTimeSquad',timeSquadRows());
   hbarTime('pieQaTimeLib',timeLibRows());
@@ -1432,7 +1443,8 @@ function qaNodeMetric(A,name){
   const k=A.latest;
   const pk=k!=null?k-1:null;
   const qs=A.qaSubj[name]?Object.entries(A.qaSubj[name]).sort((a,b)=>val(b[1],state.metric)-val(a[1],state.metric)).map(x=>x[0]):[];
-  const ta=TIME_DATA&&TIME_DATA.teacherAvg[name];
+  const seg=timeSegData();
+  const ta=seg&&seg.teacherAvg[name];
   const stuImport=STU_DATA&&STU_DATA.teacherStu[name];
   return {
     curStu:k!=null&&p.mStu[k]?p.mStu[k].size:0,
@@ -1522,7 +1534,7 @@ function renderQaKpi(){
   if(elP)elP.textContent=fmt(partCount);
   const tm=timeAvgOf(allNames);
   if(elT)elT.textContent=tm!=null?tm.toFixed(2)+'′':'—';
-  if(elT&&elT.nextElementSibling)elT.nextElementSibling.textContent=tm!=null?'人均算术平均':'时效表未导入';
+  if(elT&&elT.nextElementSibling)elT.nextElementSibling.textContent=tm!=null?'人均算术平均':(TIME_SEG==='9-12'?'9–12月待导入':'时效表未导入');
   const stu=STU_DATA&&STU_DATA.teacherStu;
   const vals=stu?Object.values(stu):[];
   if(vals.length){
@@ -2117,6 +2129,11 @@ function bind(){
   seg('productCat','productCat',()=>{renderProduct(LASTA);renderCourseTable(LASTA);});
   seg('qaLibSeg','qaLib',()=>{renderQaChart(LASTA,'chartQaOv',10);renderQaTable(LASTA);});
   seg('qaTreeSeg','qaTreeView',()=>renderQaTree(LASTA));
+  $('qaTimeSeg').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    [...$('qaTimeSeg').children].forEach(x=>x.classList.toggle('on',x===b));
+    TIME_SEG=b.dataset.v;renderQaTime();renderQaTree(LASTA);
+  });
   $('qaTreeCards').addEventListener('click',e=>{
     const tog=e.target.closest('.qa-toggle');
     if(tog){state.qaOpen[tog.dataset.name]=!state.qaOpen[tog.dataset.name];renderQaTreeCards(LASTA);return;}
@@ -2257,7 +2274,7 @@ function bind(){
       return;
     }
     const b=e.target.closest('button[data-view]');
-    if(b)showView(b.dataset.view);
+    if(b){showView(b.dataset.view);if(window.matchMedia('(max-width:900px)').matches)document.body.classList.remove('nav-open');}
   });
   /* 面板最小化 / 展开 */
   document.querySelectorAll('main .card > h2').forEach(h=>{
@@ -2280,7 +2297,11 @@ function bind(){
     }
   });
   bindModalDrag();
-  $('navToggle').addEventListener('click',()=>document.body.classList.toggle('nav-collapsed'));
+  $('navToggle').addEventListener('click',()=>{
+    if(window.matchMedia('(max-width:900px)').matches)document.body.classList.toggle('nav-open');
+    else document.body.classList.toggle('nav-collapsed');
+  });
+  $('navMask').addEventListener('click',()=>document.body.classList.remove('nav-open'));
   window.addEventListener('hashchange',()=>showView((location.hash||'').replace('#/','')||'overview'));
 }
 
