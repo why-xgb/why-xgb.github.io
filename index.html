@@ -1,0 +1,653 @@
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学管团队数据看板</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#f4f6f9; --card:#fff; --ink:#1f2733; --muted:#7a8199; --faint:#9aa1b5;
+  --brand:#2f54eb; --brand-d:#1d39c4; --brand-soft:#eef3ff; --brand-line:#d6e0ff;
+  --warn:#fa8c16; --line:#eceef2; --line-soft:#f0f2f6; --chip:#eef2ff; --red:#cf1322;
+  --topbar:#1c2b57; --sbw:208px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;font-size:14px}
+button{font-family:inherit}
+
+/* ---------- 顶栏 ---------- */
+header.topbar{position:sticky;top:0;z-index:50;background:var(--topbar);color:#fff;display:flex;align-items:center;gap:16px;padding:0 22px;height:58px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand .logo{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;flex:none}
+.brand-txt{min-width:0}
+.brand-txt h1{font-size:16px;font-weight:700;white-space:nowrap;letter-spacing:.5px}
+.brand-txt .meta{display:block;color:rgba(255,255,255,.62);font-size:11px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:10px;flex:none}
+.top-actions .btn{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer}
+.top-actions .btn:hover{background:rgba(255,255,255,.2)}
+#importMsg{font-size:12px;color:#9be7b8}
+#importMsg.err{color:#ff9c9c}
+
+/* ---------- 布局 ---------- */
+.shell{display:flex;min-height:calc(100vh - 58px)}
+nav{width:var(--sbw);flex:none;background:var(--card);border-right:1px solid var(--line);padding:14px 12px;position:sticky;top:58px;align-self:flex-start;height:calc(100vh - 58px);overflow:auto}
+nav .grp{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink);font-size:12px;font-weight:700;letter-spacing:.04em;padding:18px 12px 7px;cursor:pointer;user-select:none}
+nav .grp:first-child{padding-top:2px}
+nav .grp .arrow{font-size:10px;color:var(--faint);transition:transform .15s}
+nav .grp.closed .arrow{transform:rotate(-90deg)}
+nav button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:9px 12px;border-radius:9px;font-size:13.5px;color:#3a4356;cursor:pointer;margin-bottom:2px;position:relative}
+nav button.hide{display:none}
+nav button .ic{width:16px;text-align:center;color:var(--faint)}
+nav button:hover{background:var(--line-soft);color:var(--ink)}
+nav button.on{background:var(--brand-soft);color:var(--brand-d);font-weight:600}
+nav button.on .ic{color:var(--brand)}
+nav button.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--brand)}
+nav .nav-parent .arrow{margin-left:auto;font-size:10px;color:var(--faint);transition:transform .15s}
+nav .nav-parent.closed .arrow{transform:rotate(-90deg)}
+.subnav{display:flex;flex-direction:column;padding-left:18px;margin:1px 0 2px}
+.subnav.hide{display:none}
+.subnav button{font-size:12.5px;padding:7px 10px 7px 14px;color:var(--muted)}
+.subnav button .dot{width:5px;height:5px;border-radius:50%;background:var(--faint);flex:none}
+.subnav button.on .dot{background:var(--brand)}
+main{flex:1;min-width:0;padding:18px 22px 60px;max-width:1520px}
+body.nav-collapsed nav{width:0;padding:0;border-right:0;overflow:hidden}
+body.nav-collapsed main{max-width:none}
+.nav-toggle{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.14);border:0;color:#fff;cursor:pointer;font-size:16px;flex:none}
+.nav-toggle:hover{background:rgba(255,255,255,.22)}
+
+/* ---------- 筛选条 ---------- */
+.filterBar{background:#fafbfd;border:1px solid var(--line);border-radius:12px;padding:11px 16px;margin-bottom:16px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.filterToggle{display:none}
+.fcontrols{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.frow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.frow label{color:var(--muted);font-size:12.5px;white-space:nowrap}
+select{border:1px solid var(--line);border-radius:7px;padding:6px 9px;background:#fff;color:var(--ink);font-size:13px;outline:none}
+select:focus{border-color:var(--brand-line)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;background:#fff;padding:6px 13px;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--brand-soft);color:var(--brand-d);font-weight:600}
+.seg.sm button{padding:4px 11px;font-size:12px}
+.switch{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px;color:var(--muted);user-select:none}
+.switch input{accent-color:var(--brand);width:15px;height:15px;cursor:pointer}
+.time-import{margin-left:auto;gap:10px}
+.btn.sm{padding:5px 11px;font-size:12px}
+#timeMsg{font-size:12px;color:var(--brand-d);white-space:nowrap}
+#timeMsg.err{color:#ff9c9c}
+#stuMsg{font-size:12px;color:var(--brand-d);white-space:nowrap}
+#stuMsg.err{color:#ff9c9c}
+
+/* ---------- 通用 ---------- */
+.btn{border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--brand)}
+.btn:hover{opacity:.9}
+.view{display:none}
+.view.on{display:block}
+
+/* ---------- KPI ---------- */
+.kpis{display:grid;grid-template-columns:repeat(8,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi.click{cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.kpi.click:hover{border-color:var(--brand-line);box-shadow:0 4px 14px rgba(47,84,235,.08)}
+.kpi .t{color:var(--muted);font-size:12px;margin-bottom:6px;display:flex;align-items:center;gap:4px}
+.kpi.click .t::after{content:"›";color:var(--brand);font-weight:700}
+.kpi .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .s{color:var(--faint);font-size:11px;margin-top:4px}
+.kpi.warn .v{color:var(--red)}
+
+/* ---------- 卡片 / 栅格 ---------- */
+.grid{display:grid;gap:14px;margin-bottom:16px;align-items:start}
+.grid>*{min-width:0}
+.g11{grid-template-columns:1fr 1fr}
+.g14{grid-template-columns:1fr 1.4fr}
+.g41{grid-template-columns:1.4fr 1fr}
+.gMap3{grid-template-columns:1fr 3fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr}
+.stack{display:grid;gap:14px;grid-template-rows:1fr 1fr}
+.gMap3{align-items:stretch;grid-auto-rows:580px}
+.gMap3 .stack{height:100%}
+.gMap3 .stack .card,.gMap3 > .card{display:flex;flex-direction:column;min-height:0}
+.gMap3 .stack .card .sub,.gMap3 > .card .sub{flex:0 0 auto}
+.gMap3 .stack .chart{flex:1;min-height:0;height:auto}
+.gMap3 > .card .chart{flex:1;min-height:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.card h2{font-size:15px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2::before{content:"";width:4px;height:15px;border-radius:2px;background:var(--brand)}
+.card .sub{color:var(--faint);font-size:12px;margin-bottom:10px;line-height:1.6}
+.card.min > *:not(h2){display:none !important}
+.ranklist{flex:1;min-height:0;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:3px;padding:2px 0}
+.ranklist .ri{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:8px;font-size:12.5px}
+.ranklist .ri:hover{background:#f2f5fb}
+.ranklist .ri .rk{flex:0 0 18px;height:18px;line-height:18px;text-align:center;border-radius:6px;font-size:11px;color:#7a8199;background:#eef1f7}
+.ranklist .ri.top3 .rk{background:#13c2c2;color:#fff;font-weight:600}
+.ranklist .ri .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#2f3547}
+.ranklist .ri .vl{flex:0 0 auto;font-weight:600;color:#2f3547;font-variant-numeric:tabular-nums}
+.ranklist.clickable .ri{cursor:pointer}
+.region-table-card{margin-bottom:16px}
+.regionPieGrid{grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.agentPieGrid{grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.qaPieGrid{grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.regionPieGrid .card,.agentPieGrid .card,.qaPieGrid .card{height:240px;display:flex;flex-direction:column;min-height:0}
+.regionPieGrid .chart,.agentPieGrid .chart,.qaPieGrid .chart{flex:1;min-height:0;height:auto}
+.pie-detail{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.pie-detail .dtitle{font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px}
+.pie-detail .dlist{max-height:36vh;overflow-y:auto}
+.pie-detail table{width:100%;border-collapse:collapse}
+.pie-detail th,.pie-detail td{padding:7px 10px;font-size:12.5px;border-bottom:1px solid var(--line)}
+.pie-detail th{color:var(--muted);font-weight:500;text-align:left}
+.pie-detail td.num,.pie-detail th.num{text-align:right}
+.zoom-chart.sm{height:34vh}
+.region-toolbar{display:flex;gap:10px;align-items:center;padding:10px 12px;background:#fafbfe;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.region-toolbar label{color:var(--muted);font-size:12px}
+.region-toolbar select{border:1px solid var(--line);border-radius:7px;padding:5px 10px;font-size:12.5px;background:#fff;color:#2f3547}
+.region-toolbar .hint{margin-left:auto;color:var(--faint);font-size:12px}
+.min-btn{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid var(--line);background:#fff;border-radius:7px;color:var(--muted);cursor:pointer;font-size:13px;line-height:1;flex:none}
+.min-btn:hover{border-color:var(--brand-line);color:var(--brand)}
+.max-btn{margin-left:8px;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid var(--line);background:#fff;border-radius:7px;color:var(--muted);cursor:pointer;font-size:13px;line-height:1;flex:none}
+.max-btn:hover{border-color:var(--brand-line);color:var(--brand)}
+.zoom-chart{width:100%;height:62vh}
+.zoom-list{max-height:62vh;overflow-y:auto;display:flex;flex-direction:column;gap:3px;padding:2px 0}
+.chart{width:100%;height:340px}
+.chart.h300{height:300px}
+.chart.h190{height:190px}
+.chart.tall{height:430px}
+.chart.map{height:560px}
+.chart.map400{height:400px}
+.chart.short{height:300px}
+.chart.qa700{height:700px}
+.toolbar{display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap}
+.toolbar input[type=search]{border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:13px;width:150px;outline:none}
+.toolbar input[type=search]:focus{border-color:var(--brand-line)}
+
+/* ---------- 表格 ---------- */
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+th,td{padding:9px 11px;border-bottom:1px solid var(--line-soft);text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:500;background:#f7f8fa;position:sticky;top:0;cursor:pointer;z-index:2}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:#f8faff}
+.tag{display:inline-block;background:var(--chip);color:var(--brand);border-radius:4px;padding:1px 7px;font-size:11px;margin:1px 3px 1px 0}
+.tag.hs{background:#e6fffb;color:#08979c}
+.tag.lib{background:#fff7e6;color:#d46b08}
+.tag.wen{background:#f9f0ff;color:#722ed1}
+.avatar{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:#fff;font-size:12px;font-weight:600;margin-right:7px;vertical-align:middle;flex:none}
+img.avatar{object-fit:cover;padding:0;background:#fff}
+.tblwrap{max-height:600px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.matrixwrap{max-height:calc(100vh - 300px);min-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.matrixwrap th{cursor:default}
+.matrixwrap td:first-child,.matrixwrap th:first-child{position:sticky;left:0;background:#fff;z-index:3;box-shadow:1px 0 0 var(--line);min-width:120px}
+.matrixwrap th:first-child{background:#f7f8fa;z-index:4}
+.matrixwrap tr:hover td:first-child{background:#f8faff}
+.matrixwrap th.num,.matrixwrap td.num{min-width:64px}
+.mslider{display:flex;align-items:center;gap:10px;margin-top:12px}
+.mslider input[type=range]{flex:1;accent-color:var(--brand)}
+.mslider span{color:var(--muted);font-size:12px;white-space:nowrap}
+
+/* ---------- 页内 Tabs ---------- */
+.tabs{display:inline-flex;gap:4px;margin-left:12px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 13px;font-size:12.5px;color:var(--muted);cursor:pointer}
+.tabs button.on{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g2 .card{margin:0}
+.qa-boss{display:flex;justify-content:center;margin-bottom:14px}
+.qa-boss .qa-node{min-width:280px}
+.qa-tree-leaders{display:grid;grid-template-columns:repeat(8,1fr);gap:12px;align-items:stretch}
+.qa-tree-leader{display:flex;flex-direction:column;gap:8px;min-width:0}
+.qa-tree-leader .lsum{color:var(--faint);font-size:10px;text-align:center;min-height:13px}
+.qa-toggle{align-self:center;border:1px solid var(--line);background:#f7f8fc;color:var(--faint);font-size:10px;padding:3px 10px;border-radius:8px;cursor:pointer;line-height:1.4}
+.qa-toggle--none{cursor:default;border-style:dashed;background:#fff}
+.qa-toggle--none:hover{background:#fff;color:var(--faint)}
+.qa-toggle:hover{background:#eef2ff;color:var(--brand-d)}
+.qa-toggle.on{background:#e8edff;color:#2f54eb;border-color:#d6e2ff}
+.qa-tree-members{display:flex;flex-direction:column;gap:6px}
+.qa-node{border:1px solid var(--line);border-radius:10px;padding:8px 9px;background:#fff;cursor:pointer;position:relative;transition:transform .15s,box-shadow .15s,opacity .15s,border-color .15s}
+.qa-node.leader{background:#f2f6ff;border-color:#d6e2ff}
+.qa-node .nh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+.qa-node .nn{font-size:12px;font-weight:600}
+.qa-node .chips{display:inline-flex;flex-wrap:wrap;gap:3px;flex-basis:100%;margin-left:0}
+.qa-node .nm{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+.qa-node .nm-i{display:flex;flex-direction:column;gap:2px}
+.qa-node .nm-i .k{color:var(--faint);font-size:9px}
+.qa-node .nm-i b{font-weight:600;font-size:11.5px}
+.qa-tree-members .qa-node{padding:6px 7px;border-radius:8px}
+.qa-tree-members .qa-node .nh{margin-bottom:5px;gap:5px}
+.qa-tree-members .qa-node .nn{font-size:11px}
+.qa-tree-members .qa-node .nm{gap:5px 6px}
+.qa-tree-members .qa-node .nm-i .k{font-size:8px}
+.qa-tree-members .qa-node .nm-i b{font-size:10px}
+.qa-tree-leaders.focusing .qa-node:not(.focused),.qa-boss.focusing .qa-node:not(.focused){opacity:.32}
+.qa-node.focused{transform:scale(1.07);border-color:var(--brand);box-shadow:0 8px 22px rgba(47,84,235,.22);z-index:6}
+.qa-node.focused .nn{font-size:13px}
+.qa-node.focused .nm-i b{font-size:12.5px}
+.chip{display:inline-block;border-radius:4px;padding:1px 7px;font-size:10.5px;line-height:1.5}
+.chip.c-math{background:#e8edff;color:#2f54eb}
+.chip.c-phys{background:#e6fffb;color:#08979c}
+.chip.c-chem{background:#fff7e6;color:#d46b08}
+.chip.c-bio{background:#f6ffed;color:#389e0d}
+.chip.c-lib{background:#f0f2f5;color:#7a8199}
+@media(max-width:1100px){.qa-tree-leaders{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:760px){.qa-tree-leaders{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.qa-tree-leaders{grid-template-columns:1fr}}
+.prog{position:relative;height:8px;border-radius:5px;background:#eef1f7;overflow:hidden;min-width:70px}
+.prog>i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.btn.sm{padding:5px 12px;font-size:12px}
+.exp-edit{color:var(--brand-d);border-bottom:1px dashed var(--brand-line);cursor:pointer;padding:0 3px;border-radius:4px}
+.exp-edit:hover{background:var(--brand-soft)}
+.exp-edit.editing{cursor:default;border-bottom:0;background:#fff}
+.exp-input{width:66px;border:1px solid var(--brand-line);border-radius:6px;padding:2px 6px;font-size:12px;text-align:right;outline:none}
+.pcell{display:flex;align-items:center;gap:8px}
+.pcell .pn{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:96px}
+.badge{display:inline-block;border-radius:5px;padding:1px 8px;font-size:11px;font-weight:600;white-space:nowrap}
+.badge.full{background:#fff1f0;color:#cf1322}
+.badge.soon{background:#fff7e6;color:#d46b08}
+.badge.mid{background:#feffe6;color:#ad8b00}
+.badge.far{background:#f6ffed;color:#389e0d}
+.hireBox{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+.hireCard{border:1px solid var(--line);border-radius:10px;padding:13px 15px;background:#fafbfe}
+.hireCard .hs{font-weight:700;font-size:14px;margin-bottom:6px}
+.hireCard .hl{font-size:12px;color:var(--muted);line-height:1.7}
+.hireCard .hl b{color:var(--ink)}
+.hireCard.warn{border-color:#ffccc7;background:#fff7f6}
+.note{color:var(--faint);font-size:12px;margin-top:8px;line-height:1.7}
+.up{color:var(--red)} .down{color:#389e0d}
+.expander{cursor:pointer;color:var(--brand);font-size:12px;user-select:none}
+tr.detail td{background:#fbfcff;padding:10px 14px}
+tr.detail .mtable{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+tr.detail table th{position:static}
+.snap{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.snap .kpi .v{font-size:20px}
+footer{color:var(--faint);font-size:12px;text-align:center;padding:22px}
+
+/* ---------- 弹窗 ---------- */
+#modal{position:fixed;inset:0;background:rgba(20,26,45,.45);z-index:100;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+#modal.on{display:flex}
+.mbox{background:#fff;border-radius:14px;max-width:900px;width:100%;padding:22px 24px;box-shadow:0 12px 40px rgba(0,0,0,.18);position:relative}
+.mhead{display:flex;align-items:center;gap:10px;margin-bottom:6px;cursor:move;user-select:none}
+.mhead.dragging{cursor:grabbing}
+.mhead h3{font-size:16px;font-weight:700}
+.mhead .back{cursor:pointer;color:var(--brand);font-size:13px}
+.mhead .x{margin-left:auto;cursor:pointer;font-size:20px;color:var(--muted);line-height:1}
+.msub{color:var(--muted);font-size:12px;margin-bottom:12px}
+.mbody{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.mbody table th{cursor:default}
+.mbody tr.clickable{cursor:pointer}
+.msec{padding:10px 12px;color:var(--muted);font-size:12px;background:#fafbfe}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1200px){.kpis{grid-template-columns:repeat(4,1fr)}.g11,.g14,.g41,.g3,.gMap3{grid-template-columns:1fr}.gMap3{grid-auto-rows:auto}.gMap3 > .card .chart.map{height:380px;flex:none}.stack{grid-template-rows:auto}.regionPieGrid{grid-template-columns:repeat(2,1fr)}.agentPieGrid{grid-template-columns:repeat(2,1fr)}.qaPieGrid{grid-template-columns:repeat(2,1fr)}}
+html.mq-mobile .g2{grid-template-columns:1fr}
+html.mq-mobile .hireBox{grid-template-columns:1fr}
+html.mq-mobile .filterToggle{display:inline-flex}
+html.mq-mobile .filterBar{padding:10px 14px}
+html.mq-mobile .fcontrols{display:none;flex-direction:column;align-items:flex-start;gap:12px;width:100%;margin-top:10px}
+html.mq-mobile .filterBar.filterOpen .fcontrols{display:flex}
+html.mq-mobile .shell{flex-direction:column}
+html.mq-mobile nav{position:static;width:100%;height:auto;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line)}
+html.mq-mobile nav .grp{display:none}
+html.mq-mobile nav button{width:auto;flex:0 0 auto;white-space:nowrap;padding:8px 12px;margin:0}
+html.mq-mobile nav button.on::before{display:none}
+html.mq-mobile .kpis{grid-template-columns:repeat(2,1fr);gap:8px}
+html.mq-mobile .kpi{padding:10px 12px}
+html.mq-mobile .kpi .v{font-size:20px}
+html.mq-mobile .regionPieGrid{grid-template-columns:1fr}html.mq-mobile .agentPieGrid{grid-template-columns:1fr}html.mq-mobile .qaPieGrid{grid-template-columns:1fr}
+html.mq-mobile main{padding:12px 12px 40px}
+html.mq-mobile .chart{height:260px}
+html.mq-mobile .chart.h300{height:260px}
+html.mq-mobile .gMap3 .stack .chart{height:260px;flex:none}
+html.mq-mobile .ranklist{height:300px;flex:none}
+html.mq-mobile .chart.tall{height:340px}
+html.mq-mobile .chart.map{height:380px}
+html.mq-mobile .chart.map400{height:300px}
+html.mq-mobile .chart.qa700{height:520px}
+html.mq-mobile th,html.mq-mobile td{padding:6px 7px;font-size:12px}
+html.mq-mobile .tblwrap{max-height:55vh}
+html.mq-mobile .snap{grid-template-columns:repeat(2,1fr)}
+html.mq-mobile .mbox{max-width:94vw;padding:16px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button class="nav-toggle" id="navToggle" title="收起 / 展开菜单">☰</button>
+  <div class="brand">
+    <span class="logo">管</span>
+    <div class="brand-txt">
+      <h1>学管团队数据看板</h1>
+      <span class="meta" id="metaInfo"></span>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="btn" id="importBtn">导入新底表</button>
+    <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none">
+    <span id="importMsg"></span>
+  </div>
+</header>
+<div class="shell">
+<nav id="nav">
+  <div class="grp" data-grp><span class="gt">概览</span><span class="arrow">▾</span></div>
+  <button data-view="overview" class="on"><span class="ic">▦</span>总览大盘</button>
+  <div class="grp" data-grp><span class="gt">团队管理</span><span class="arrow">▾</span></div>
+  <button class="nav-parent" id="qaParent" data-view="qa" data-sub="stat"><span class="ic">◉</span>答疑老师<span class="arrow">▾</span></button>
+  <div class="subnav" id="qaSubnav">
+    <button data-view="qa" data-sub="stat"><span class="dot"></span>接群数据统计</button>
+    <button data-view="qaCalc" data-sub="calc"><span class="dot"></span>预期与实际测算</button>
+  </div>
+  <button data-view="sv"><span class="ic">◎</span>服务学管</button>
+  <div class="grp" data-grp><span class="gt">业务分析</span><span class="arrow">▾</span></div>
+  <button data-view="agent"><span class="ic">◇</span>代理商与门店</button>
+  <button data-view="region"><span class="ic">◈</span>学员地区</button>
+  <button data-view="product"><span class="ic">▤</span>产品分布</button>
+  <button data-view="matrix"><span class="ic">▦</span>月度矩阵</button>
+  <div class="grp" data-grp><span class="gt">系统</span><span class="arrow">▾</span></div>
+  <button data-view="data"><span class="ic">⚙</span>数据与口径</button>
+</nav>
+<main>
+  <div class="filterBar" id="filterBar">
+    <button class="filterToggle" id="filterToggle">筛选 ▾</button>
+    <div class="fcontrols">
+      <div class="frow"><label>学段</label>
+        <span class="seg" id="stageSeg"><button data-v="all" class="on">全部</button><button data-v="初中">初中</button><button data-v="高中">高中</button><button data-v="其他">其他</button></span>
+      </div>
+      <div class="frow"><label>月份</label><select id="monthFrom"></select><span style="color:var(--muted)">~</span><select id="monthTo"></select></div>
+      <div class="frow"><label>口径</label>
+        <span class="seg" id="metricSeg"><button data-v="rec" class="on">科目数</button><button data-v="stu">学员数</button></span>
+      </div>
+      <div class="frow switches">
+        <label class="switch"><input type="checkbox" id="validToggle" checked>仅有效期内</label>
+        <label class="switch"><input type="checkbox" id="testToggle">含测试数据</label>
+      </div>
+      <div class="frow time-import">
+        <button class="btn ghost sm" id="importTimeBtn">导入时效底表</button>
+        <input type="file" id="timeFileInput" accept=".xlsx,.xls" hidden>
+        <span id="timeMsg"></span>
+      </div>
+      <div class="frow time-import">
+        <button class="btn ghost sm" id="importStuBtn">导入答疑学员数</button>
+        <input type="file" id="stuFileInput" accept=".xlsx,.xls" multiple hidden>
+        <span id="stuMsg"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 总览 -->
+  <section class="view on" id="view-overview">
+    <div class="kpis">
+      <div class="kpi click" id="kStudents"><div class="t">学员总数（去重）</div><div class="v" id="kpiStudents">-</div><div class="s">点击查看地区分布</div></div>
+      <div class="kpi click" id="kRecords"><div class="t">报课科目数</div><div class="v" id="kpiRecords">-</div><div class="s">点击查看地区分布</div></div>
+      <div class="kpi click" id="kQa"><div class="t">答疑老师</div><div class="v" id="kpiQa">-</div><div class="s">点击查看老师名单</div></div>
+      <div class="kpi click" id="kSv"><div class="t">服务学管</div><div class="v" id="kpiSv">-</div><div class="s">点击查看名单</div></div>
+      <div class="kpi click" id="kProv"><div class="t">覆盖省份</div><div class="v" id="kpiProv">-</div><div class="s" id="kpiCitySub"></div></div>
+      <div class="kpi warn click" id="kExp"><div class="t">已过期学员</div><div class="v" id="kpiExp">-</div><div class="s" id="kpiExpSub">有效期已过，默认不计入</div></div>
+      <div class="kpi click" id="kMonthNew"><div class="t" id="kpiMonthNewT">本月新增学员</div><div class="v" id="kpiMonthNew">-</div><div class="s">点击查看省份/产品</div></div>
+      <div class="kpi click" id="kMonthRec"><div class="t" id="kpiMonthRecT">本月科目数</div><div class="v" id="kpiMonthRec">-</div><div class="s">点击查看省份/产品</div></div>
+    </div>
+    <div class="grid g11">
+      <div class="card">
+        <h2>月度学员人数（新增 / 老 / 总量）
+          <span class="seg sm" id="mixMode" style="margin-left:10px"><button data-v="stock" class="on">累计存量</button><button data-v="flow">当月复报</button></span>
+        </h2>
+        <div class="sub" id="mixSub"></div>
+        <div class="chart h300" id="chartStudents"></div>
+      </div>
+      <div class="card">
+        <h2>月度报课科目数（按学段）</h2>
+        <div class="sub">柱状 = 科目数按学段堆叠；折线 = 当月科目总量。</div>
+        <div class="chart h300" id="chartSubjects"></div>
+      </div>
+    </div>
+    <div class="grid g41">
+      <div class="card">
+        <h2>学员地区分布</h2>
+        <div class="sub">点击省份查看该省热销产品与城市</div>
+        <div class="chart map400" id="chartMapOv"></div>
+      </div>
+      <div class="stack">
+        <div class="card"><h2>答疑群量 TOP10</h2><div class="chart h190" id="chartQaOv"></div></div>
+        <div class="card"><h2>服务学管群量</h2><div class="chart h190" id="chartSvOv"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 答疑老师 -->
+  <section class="view" id="view-qa">
+    <div class="kpis">
+      <div class="kpi"><div class="t">全职人数</div><div class="v" id="qaKpiFull">-</div><div class="s">含主管与队长</div></div>
+      <div class="kpi"><div class="t">兼职人数</div><div class="v" id="qaKpiPart">-</div><div class="s">各队长名下兼职</div></div>
+      <div class="kpi"><div class="t">团队平均答疑时效</div><div class="v" id="qaKpiTime">-</div><div class="s">人均算术平均</div></div>
+      <div class="kpi"><div class="t">平均答疑学员数</div><div class="v" id="qaKpiStu">-</div><div class="s" id="qaKpiStuSub">人均上月答疑学员</div></div>
+    </div>
+    <div class="card" id="qaTreeCard" style="margin-bottom:16px">
+        <h2>答疑团队带教结构
+          <span class="seg sm" id="qaTreeSeg" style="margin-left:10px"><button data-v="card" class="on">分层卡片</button><button data-v="tree">连线树</button></span>
+        </h2>
+        <div class="sub">主管 → 总部带教 → 兼职；节点指标：累计学员 / 答疑学员（上月）/ 上月接单 / 平均时效（平均时效来自导入的答疑时效表，不跟随月份）</div>
+        <div id="qaTreeCards"></div>
+        <div class="chart tall" id="qaTreeChart" style="display:none"></div>
+      </div>
+    <div class="grid qaPieGrid">
+      <div class="card"><h2>四大队学员占比</h2><div class="sub">本月答疑学员，按学科大队归类</div><div class="chart" id="pieQaTeam"></div></div>
+      <div class="card"><h2>小分队学员占比</h2><div class="sub">各全职小队本月答疑学员（全职+兼职）</div><div class="chart" id="pieQaSquad"></div></div>
+      <div class="card"><h2>各小队答疑时效</h2><div class="sub" id="subQaTimeSquad">数据待补充</div><div class="chart" id="pieQaTimeSquad"></div></div>
+      <div class="card"><h2>理科大队答疑时效</h2><div class="sub" id="subQaTimeLib">数据待补充</div><div class="chart" id="pieQaTimeLib"></div></div>
+    </div>
+      <div class="card">
+        <h2>答疑老师明细
+          <span class="seg sm" id="qaLibSeg" style="margin-left:10px"><button data-v="all" class="on">全部</button><button data-v="理科">理科</button><button data-v="文科">文科</button><button data-v="文理兼">文理兼</button></span>
+          <span class="toolbar"><select id="qaSubjectFilter"><option value="all">全部科目</option></select><input type="search" id="qaSearch" placeholder="搜索老师姓名"></span>
+        </h2>
+        <div class="sub">科目标签含该科接单量；「月度」展开每月接单、环比与累计；点击表头排序</div>
+        <div class="tblwrap"><table id="qaTable"></table></div>
+      </div>
+  </section>
+
+  <section class="view" id="view-qaCalc">
+    <div class="card" style="margin-bottom:16px">
+        <h2>兼职测算说明
+          <span class="seg sm" id="growthSeg" style="margin-left:10px"><button data-v="0.6">增速偏慢</button><button data-v="1" class="on">基准</button><button data-v="1.5">增速偏快</button></span>
+          <button class="btn ghost sm" id="resetExpBtn" style="margin-left:auto">恢复默认预期</button>
+        </h2>
+        <div class="sub" id="calcIntro"></div>
+      </div>
+
+      <div class="hireBox" id="hireBox"></div>
+
+      <div class="g2">
+        <div class="card">
+          <h2>学科整体：预期 vs 实际（群量）</h2>
+          <div class="sub">各学科合计的预期最大群量与 11 月实际群量对比，柱上为达成率</div>
+          <div class="chart h300" id="chartSubjGroup"></div>
+        </div>
+        <div class="card">
+          <h2>学科整体：预期 vs 实际（答疑学员数）</h2>
+          <div class="sub">各学科合计的预期最大答疑学员数与 11 月实际学员数对比</div>
+          <div class="chart h300" id="chartSubjStu"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin:16px 0">
+        <h2>接满时间轴 · 招人预警</h2>
+        <div class="sub">按各学科往月平均接群增速，推算每位老师群量/学员数触顶月份（取先到者）。红=已接满，橙=6个月内，黄=6-12个月，绿=12个月以上</div>
+        <div class="chart" id="chartFillTimeline"></div>
+      </div>
+
+      <div class="card">
+        <h2>老师预期 vs 实际明细
+          <span class="toolbar"><select id="calcSubjectFilter"><option value="all">全部学科</option></select><input type="search" id="calcSearch" placeholder="搜索老师姓名"></span>
+        </h2>
+        <div class="sub">达成率 = 实际 / 预期；预计接满月取群量与学员数中先到上限者。点击表头排序</div>
+        <div class="tblwrap"><table id="calcTable"></table></div>
+      </div>
+  </section>
+
+  <!-- 服务学管 -->
+  <section class="view" id="view-sv">
+    <div class="card" style="margin-bottom:16px">
+      <h2>服务学管群量（去重学员）</h2>
+      <div class="sub">群量 = 去重学员数（一人多科只算 1 群），即 2-3k 量级</div>
+      <div class="chart" id="chartSv"></div>
+    </div>
+    <div class="card">
+      <h2>服务学管明细</h2>
+      <div class="sub">「月度」展开每月接单、环比与累计；点击表头排序</div>
+      <div class="tblwrap"><table id="svTable"></table></div>
+    </div>
+  </section>
+
+  <!-- 学员与地区 -->
+  <section class="view" id="view-region">
+    <div class="kpis">
+      <div class="kpi click" id="rKpiStu"><div class="t">学员总数（去重）</div><div class="v" id="rKpiStuN">-</div><div class="s">点击查看省份分布</div></div>
+      <div class="kpi click" id="rKpiProv"><div class="t">覆盖省份</div><div class="v" id="rKpiProvN">-</div><div class="s">点击查看省份清单</div></div>
+      <div class="kpi click" id="rKpiCity"><div class="t">覆盖城市</div><div class="v" id="rKpiCityN">-</div><div class="s">点击查看城市清单</div></div>
+      <div class="kpi click" id="rKpiNew"><div class="t" id="rKpiNewT">本月新增学员</div><div class="v" id="rKpiNewN">-</div><div class="s">点击查看省份/产品</div></div>
+      <div class="kpi click" id="rKpiRec"><div class="t">科目数</div><div class="v" id="rKpiRecN">-</div><div class="s">点击查看省份分布</div></div>
+    </div>
+    <div class="grid gMap3">
+      <div class="stack">
+        <div class="card"><h2 data-zoom="regionBar">大区分布（按学员归区）</h2><div class="sub">点击条形聚焦地图；再点同一大区返回全国</div><div class="chart" id="chartRegion"></div></div>
+        <div class="card"><h2 data-zoom="grade">年级分布</h2><div class="sub">按去重学员数统计</div><div class="chart" id="chartGrade"></div></div>
+      </div>
+      <div class="card">
+        <h2>学员地区分布</h2>
+        <div class="sub" id="regionMapSub">省界按学员/科目着色；圆点为城市，默认显示省份名，滚轮放大后切换为城市名，点击省份或城市查看产品与明细；口径随顶部「学员数 / 科目数」切换</div>
+        <div class="chart map" id="chartMap"></div>
+      </div>
+      <div class="stack">
+        <div class="card"><h2 data-zoom="regionProvList">省份 TOP</h2><div class="sub">点击省份聚焦地图与明细</div><div class="ranklist" id="regionProvList"></div></div>
+        <div class="card"><h2 data-zoom="regionCityList">城市 TOP</h2><div class="sub">点击城市聚焦地图与明细</div><div class="ranklist" id="regionCityList"></div></div>
+      </div>
+    </div>
+    <div class="grid regionPieGrid">
+      <div class="card"><h2 data-zoom="regionPieRegion">大区结构</h2><div class="chart" id="pieRegion"></div></div>
+      <div class="card"><h2 data-zoom="regionPieCityTier">城市规模档位</h2><div class="chart" id="pieCityTier"></div></div>
+      <div class="card"><h2 data-zoom="regionPieGrade">年级结构</h2><div class="chart" id="pieGrade"></div></div>
+      <div class="card"><h2 data-zoom="regionPieSubject">科目大类结构</h2><div class="chart" id="pieSubject"></div></div>
+    </div>
+    <div class="card region-table-card">
+      <h2>地区明细</h2>
+      <div class="sub">省份 / 城市可筛选，点表头排序；行内「月度」展开该省 / 市月度趋势；口径跟随顶部「学员数 / 科目数」</div>
+      <div class="region-toolbar" id="regionTableTool"></div>
+      <div class="tblwrap" style="max-height:420px"><table id="regionTable"></table></div>
+    </div>
+  </section>
+
+  <!-- 产品分布 -->
+  <section class="view" id="view-product">
+    <div class="card" style="margin-bottom:16px">
+      <h2>产品分布（按底稿课程名）
+        <span class="seg sm" id="productCat" style="margin-left:10px"><button data-v="all" class="on">全部</button><button data-v="中考">中考</button><button data-v="高考">高考</button><button data-v="初中">初中</button><button data-v="高中">高中</button><button data-v="其他">其他</button></span>
+      </h2>
+      <div class="sub">TOP20 产品，口径随顶部切换</div>
+      <div class="chart tall" id="chartProduct"></div>
+    </div>
+    <div class="card">
+      <h2>全部产品明细</h2>
+      <div class="sub">严格按底稿「课程名称」；大类筛选见上方；点击产品行查看省 / 市销量分布</div>
+      <div class="tblwrap"><table id="courseTable"></table></div>
+    </div>
+  </section>
+
+  <!-- 月度矩阵 -->
+  <section class="view" id="view-matrix">
+    <div class="card">
+      <h2>月度分配矩阵
+        <span class="tabs" id="matrixTabs"><button data-v="product" class="on">月度 × 产品</button><button data-v="qa">月度 × 答疑老师</button><button data-v="sv">月度 × 服务学管</button><button data-v="agent">月度 × 代理商</button></span>
+        <span class="toolbar"><button class="btn ghost" id="matrixExport">导出 CSV</button></span>
+      </h2>
+      <div class="sub">名称列与表头已冻结；拖动下方滑条或横向滚动查看各月；行按合计降序，含合计行/列</div>
+      <div class="matrixwrap" id="matrixWrap"><table id="matrixTable"></table></div>
+      <div class="mslider"><span>横向浏览</span><input type="range" id="matrixSlider" min="0" max="1000" value="0"><span id="matrixPos"></span></div>
+      <div class="note" id="matrixNote"></div>
+    </div>
+  </section>
+
+  <!-- 代理商与门店 -->
+  <section class="view" id="view-agent">
+    <div class="kpis">
+      <div class="kpi click" data-kpi="agent"><div class="t">代理商总数</div><div class="v" id="kpiAgentN">-</div><div class="s" id="kpiAgentNSub"></div></div>
+      <div class="kpi click" data-kpi="shop"><div class="t">合作门店数</div><div class="v" id="kpiShopN">-</div><div class="s">所属门店去重</div></div>
+      <div class="kpi click" data-kpi="active"><div class="t">有学员代理</div><div class="v" id="kpiAgentActive">-</div><div class="s">至少 1 名去重学员</div></div>
+      <div class="kpi click" data-kpi="top10"><div class="t">TOP10 学员占比</div><div class="v" id="kpiTop10Share">-</div><div class="s">头部代理集中度</div></div>
+      <div class="kpi warn click" data-kpi="unmarked"><div class="t">未标注代理学员</div><div class="v" id="kpiAgentUnmarked">-</div><div class="s">底表代理栏为空 / “--”</div></div>
+    </div>
+
+    <div class="grid gMap3">
+      <div class="stack">
+        <div class="card"><h2 data-zoom="region">大区分布（按学员归区）</h2><div class="sub">点击条形聚焦地图；再点同一大区返回全国</div><div class="chart" id="chartAgentRegion"></div></div>
+        <div class="card"><h2 data-zoom="layer">代理分层（按学员数分档）</h2><div class="sub">按代理名下学员数分档，看各档代理占比；0 档为仅有科目记录、暂无去重学员</div><div class="chart" id="chartAgentLayer"></div></div>
+      </div>
+      <div class="card">
+        <h2>代理覆盖地图
+          <span class="seg sm" id="agentPtsSeg" style="margin-left:10px"><button data-v="plain" class="on">地图</button><button data-v="pts">散点</button></span>
+        </h2>
+        <div class="sub" id="agentMapSub">省界按学员数与代理数着色；圆点为城市，默认显示省份名，滚轮放大后切换为城市名，点击省份或城市查看当地代理；跨区代理在多个大区并列</div>
+        <div class="chart map" id="chartAgentMap"></div>
+      </div>
+      <div class="stack">
+        <div class="card"><h2 data-zoom="shop">门店 TOP15（按学员数）</h2><div class="sub">同一代理下的门店去重排名</div><div class="ranklist" id="shopTopList"></div></div>
+        <div class="card">
+          <h2 data-zoom="agent">业绩 TOP20
+            <span class="seg sm" id="agentMetric" style="margin-left:10px"><button data-v="stu" class="on">学员数</button><button data-v="rec">科目数</button></span>
+            <span class="toolbar"><input type="search" id="agentSearch" placeholder="搜索代理 / 门店"></span>
+          </h2>
+          <div class="sub">点击代理可下钻查看其产品、门店与省份</div>
+          <div class="ranklist" id="agentTopList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid agentPieGrid">
+      <div class="card"><h2 data-zoom="agentPieRegion">大区结构</h2><div class="sub">学员/科目按大区占比；点击扇区看明细</div><div class="chart" id="pieAgentRegion"></div></div>
+      <div class="card"><h2 data-zoom="agentPieLayer">代理分层</h2><div class="sub">按代理学员规模分档，看代理家数占比；点击扇区看明细</div><div class="chart" id="pieAgentLayer"></div></div>
+      <div class="card"><h2 data-zoom="agentPieShopTier">门店规模档位</h2><div class="sub">合作门店按学员数分档，看门店家数占比；点击扇区看明细</div><div class="chart" id="pieAgentShopTier"></div></div>
+      <div class="card"><h2 data-zoom="agentPieAgentShop">代理 · 门店档位</h2><div class="sub">代理按名下门店数分档，看代理家数占比；点击扇区看明细</div><div class="chart" id="pieAgentAgentShop"></div></div>
+    </div>
+
+    <div class="card">
+      <h2>代理商明细
+        <span class="toolbar"><select id="regionFilter" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:12px;color:var(--text)">
+          <option value="all">全部大区</option>
+          <option value="华东">华东</option><option value="华南">华南</option><option value="华中">华中</option>
+          <option value="华北">华北</option><option value="西南">西南</option><option value="西北">西北</option>
+          <option value="东北">东北</option><option value="港澳台">港澳台</option><option value="未标注">未标注</option>
+        </select></span>
+        <span class="sub" style="margin:0">展开可看每月接单；点击表头排序；代理名后缀为底表编号；跨区代理在多个大区列示</span>
+      </h2>
+      <div class="tblwrap" style="max-height:560px"><table id="agentTable"></table></div>
+    </div>
+  </section>
+
+  <!-- 数据与口径 -->
+  <section class="view" id="view-data">
+    <div class="snap">
+      <div class="kpi"><div class="t">底表记录数</div><div class="v" id="snapRecords">-</div></div>
+      <div class="kpi"><div class="t">月份范围</div><div class="v" id="snapMonths" style="font-size:16px">-</div></div>
+      <div class="kpi"><div class="t">产品数</div><div class="v" id="snapCourses">-</div></div>
+      <div class="kpi"><div class="t">统计基准日</div><div class="v" id="snapAsOf" style="font-size:16px">-</div></div>
+    </div>
+    <div class="card">
+      <h2>数据导入</h2>
+      <div class="sub">使用顶部「导入新底表」按钮选择新导出的 xlsx，全部页面即时刷新；仅本会话生效，刷新后恢复发布快照。</div>
+      <div class="note" id="importHint"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>口径说明</h2>
+      <div class="note" id="explainNote"></div>
+    </div>
+  </section>
+
+  <div class="note" id="footNote"></div>
+</main>
+</div>
+<footer>学管团队数据看板 · 数据来源：转案管理底表</footer>
+
+<div id="modal"><div class="mbox">
+  <div class="mhead" id="mhead"><span class="back" id="mBack" style="display:none">‹ 返回</span><h3 id="mTitle"></h3><span class="x" id="mClose">×</span></div>
+  <div class="msub" id="mSub"></div>
+  <div class="mbody" id="mBody"></div>
+</div></div>
+
+<script src="assets/echarts.min.js"></script>
+<script src="assets/xlsx.full.min.js"></script>
+<script src="assets/china.js"></script>
+<script src="assets/cities.js?v=55"></script>
+<script src="data.js?v=106"></script>
+<script src="teachers.js?v=106"></script>
+<script src="app.js?v=106"></script>
+</body>
+</html>
