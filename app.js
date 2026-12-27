@@ -17,7 +17,7 @@ const TOP_CITY_LABEL=30;
 const todayStr = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 
 const state = {
-  stage:'all', metric:'rec', includeTest:false, onlyValid:true, asOf:todayStr(),
+  stage:'all', metric:'rec', includeTest:false, onlyValid:false, asOf:todayStr(),
   from:0, to:0, matrix:'product', mixMode:'stock', qaLib:'all', productCat:'all',
   modalLib:'all', drillCat:'all', drillSort:{key:'rec',dir:-1},
   qaSort:{key:'stu',dir:-1}, svSort:{key:'stu',dir:-1}, qaSubject:'all', qaSearch:'', qaTreeView:'card', qaFocus:null, qaOpen:{},
@@ -375,7 +375,13 @@ function filteredBase(){
   return out;
 }
 function aggregate(){
-  const base=filteredBase();
+  // 存量全集：仅剔测试与学段，不按月截断、不剔过期（对齐大网站服务中口径）
+  const base=[];
+  for(const r of DATA.recs){
+    if(!state.includeTest&&r[8])continue;
+    if(state.stage!=='all'&&CINFO[r[2]].stage!==state.stage)continue;
+    base.push(r);
+  }
   const expiredStu=new Set();let expiredRec=0;
   for(const r of base)if(isExpired(r)){expiredRec++;expiredStu.add(r[0]);}
   const recs=state.onlyValid?base.filter(r=>!isExpired(r)):base;
