@@ -36,16 +36,11 @@ window.__TEACHERS_META__ = {
 
 /* 预置答疑学员（上月=2026-11 最终取值）：离线包兜底，本地 localStorage 有导入快照时优先本地 */
 window.__PRESET_STU__ = {
-  source:'答疑学员月度数据表【11月】.xlsx',
+  source:'答疑学员月度数据表【待导入12月】',
   imported:'',
-  teacherStu:{
-    'Xiao小鱼':40,'Wang泽俊':49,'Wang馨悦':42,'Xiao小璇':38,'Xu徐':51,'Yang羊':50,'Mu木':45,'Lei雷':69,
-    'Mao毛':88,'Gao高':110,'Jing景':108,'Wu吴':119,'Shen沈':132,'Ella杨':58,'Ke可':56,'Tuan团':51,
-    'Wang晓晨':64,'Si思':70,'John吴':66,'Harry武':35,'Allen陈':32,'Ryan刘':43,'Bob徐':53,'Logan王':74,
-    'Jeff冉':72,'Yulia尹':67,'Larry唐':53
-  },
-  count:27,
-  unmatched:['马晓宇','金老师','林老师','雨秋','晴天','漆嘉怡','晨曦','Clara','Nana','Grace']
+  teacherStu:{},
+  count:0,
+  unmatched:[]
 };
 
 /* 预置答疑时效：按段分组（1-4月 / 5-8月 / 9-12月 / 全年合计）。9-12月表暂缺，置 null；离线包兜底，本地 localStorage 有导入快照时优先本地 */

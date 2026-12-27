@@ -1458,6 +1458,7 @@ function qaNodeMetric(A,name){
     curRec:k!=null?(p.mRec[k]||0):0,
     prevStu:stuImport!=null?stuImport:(pk!=null&&p.mStu[pk]?p.mStu[pk].size:0),
     prevRec:pk!=null?(p.mRec[pk]||0):0,
+    stuImport:stuImport==null?null:stuImport,
     stuFromImport:stuImport!=null,
     stuAll:p.rec,
     avg:last3Avg(p,A.nM),
@@ -1472,7 +1473,7 @@ function qaNmHtml(m){
   const timeTxt=m.timeAvg==null?'—':m.timeAvg.toFixed(2)+'′';
   return `<div class="nm">
     <div class="nm-i"><span class="k">累计学员</span><b>${fmt(m.stuAll)}</b></div>
-    <div class="nm-i"><span class="k">本月答疑学员</span><b>${fmt(m.curStu)}</b></div>
+    <div class="nm-i"><span class="k">本月答疑学员</span><b>${m.stuImport==null?'—':fmt(m.stuImport)}</b></div>
     <div class="nm-i"><span class="k">本月接单</span><b>${fmt(m.curRec)}</b></div>
     <div class="nm-i"><span class="k">平均时效</span><b>${timeTxt}</b></div>
   </div>`;
@@ -1495,7 +1496,7 @@ function renderQaTreeCards(A){
   </div></div><div class="qa-tree-leaders${focus?' focusing':''}">`;
   QA_TREE.leaders.forEach(l=>{
     const lm=l.members.map(n=>qaNodeMetric(A,n));
-    const sumStu=lm.reduce((t,x)=>t+x.curStu,0),sumRec=lm.reduce((t,x)=>t+x.curRec,0);
+    const sumStu=lm.reduce((t,x)=>t+(x.stuImport||0),0),sumRec=lm.reduce((t,x)=>t+x.curRec,0);
     const open=!!state.qaOpen[l.name],has=l.members.length>0;
     const toggle=has?`<button class="qa-toggle${open?' on':''}" data-name="${l.name}">${open?'▾':'▸'} 兼职 ${l.members.length} 人</button>`:'<div class="qa-toggle qa-toggle--none">暂未带兼职</div>';
     const members=has?`<div class="qa-tree-members" style="${open?'':'display:none'}">${l.members.map(n=>qaNodeHtml(A,n,{focus:focus===n})).join('')}</div>`:'';
@@ -1514,7 +1515,7 @@ function qaTreeTip(A,name){
   if(m.missing)return name+'：底表无记录';
   const subj=m.subjArr.join('、')||'—';
   const timeTxt=m.timeAvg==null?'—':m.timeAvg.toFixed(2)+'′';
-  return `<b>${name}</b><br/>累计学员：${fmt(m.stuAll)}<br/>本月答疑学员：${fmt(m.curStu)}<br/>本月接单：${fmt(m.curRec)}<br/>平均时效：${timeTxt}<br/>科目：${subj}`;
+  return `<b>${name}</b><br/>累计学员：${fmt(m.stuAll)}<br/>本月答疑学员：${m.stuImport==null?'—':fmt(m.stuImport)}<br/>本月接单：${fmt(m.curRec)}<br/>平均时效：${timeTxt}<br/>科目：${subj}`;
 }
 function renderQaTreeChart(A){
   const c=chart('qaTreeChart');if(!c)return;
@@ -2003,9 +2004,10 @@ function qaTeamDrill(kind){
   const title=kind==='full'?'全职团队名单':'兼职团队名单';
   const html='<table><thead><tr><th>姓名</th><th>科目</th><th class="num">本月答疑学员</th><th class="num">本月接单</th><th class="num">平均时效</th></tr></thead><tbody>'+
     rows.map(r=>{const t=r.m.timeAvg==null?'—':r.m.timeAvg.toFixed(2)+'′';
-      return `<tr><td>${avatar(r.n)}${r.n}</td><td>${subjChips(r.m.subjArr)}</td><td class="num">${fmt(r.m.curStu)}</td><td class="num">${fmt(r.m.curRec)}</td><td class="num">${t}</td></tr>`;}).join('')+
+      const stu=r.m.stuImport==null?'—':fmt(r.m.stuImport);
+      return `<tr><td>${avatar(r.n)}${r.n}</td><td>${subjChips(r.m.subjArr)}</td><td class="num">${stu}</td><td class="num">${fmt(r.m.curRec)}</td><td class="num">${t}</td></tr>`;}).join('')+
     '</tbody></table>';
-  openModal(title+'（'+rows.length+' 人）','本月口径为最新月份；平均时效来自导入的答疑时效表',html,null);
+  openModal(title+'（'+rows.length+' 人）','答疑学员取自答疑学员数表，未导入则显示—；接单为底表当月条数；平均时效来自答疑时效表',html,null);
 }
 function svDrill(){
   const rows=Object.entries(LASTA.sv).map(([n,p])=>({n,stu:p.stu.size,rec:p.rec})).sort((a,b)=>b.stu-a.stu);
