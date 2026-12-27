@@ -1472,8 +1472,8 @@ function qaNmHtml(m){
   const timeTxt=m.timeAvg==null?'—':m.timeAvg.toFixed(2)+'′';
   return `<div class="nm">
     <div class="nm-i"><span class="k">累计学员</span><b>${fmt(m.stuAll)}</b></div>
-    <div class="nm-i"><span class="k">答疑学员（上月）</span><b>${fmt(m.prevStu)}</b></div>
-    <div class="nm-i"><span class="k">上月接单</span><b>${fmt(m.prevRec)}</b></div>
+    <div class="nm-i"><span class="k">本月答疑学员</span><b>${fmt(m.curStu)}</b></div>
+    <div class="nm-i"><span class="k">本月接单</span><b>${fmt(m.curRec)}</b></div>
     <div class="nm-i"><span class="k">平均时效</span><b>${timeTxt}</b></div>
   </div>`;
 }
@@ -1495,13 +1495,13 @@ function renderQaTreeCards(A){
   </div></div><div class="qa-tree-leaders${focus?' focusing':''}">`;
   QA_TREE.leaders.forEach(l=>{
     const lm=l.members.map(n=>qaNodeMetric(A,n));
-    const sumStu=lm.reduce((t,x)=>t+x.prevStu,0),sumRec=lm.reduce((t,x)=>t+x.prevRec,0);
+    const sumStu=lm.reduce((t,x)=>t+x.curStu,0),sumRec=lm.reduce((t,x)=>t+x.curRec,0);
     const open=!!state.qaOpen[l.name],has=l.members.length>0;
     const toggle=has?`<button class="qa-toggle${open?' on':''}" data-name="${l.name}">${open?'▾':'▸'} 兼职 ${l.members.length} 人</button>`:'<div class="qa-toggle qa-toggle--none">暂未带兼职</div>';
     const members=has?`<div class="qa-tree-members" style="${open?'':'display:none'}">${l.members.map(n=>qaNodeHtml(A,n,{focus:focus===n})).join('')}</div>`:'';
     html+=`<div class="qa-tree-leader">
       ${qaNodeHtml(A,l.name,{leader:true,subs:l.subs,liberal:l.liberal,focus:focus===l.name})}
-      <div class="lsum">${has?`带教 ${l.members.length} 人 · 答疑学员（上月） ${fmt(sumStu)} · 上月接单 ${fmt(sumRec)}`:''}</div>
+      <div class="lsum">${has?`带教 ${l.members.length} 人 · 本月答疑学员 ${fmt(sumStu)} · 本月接单 ${fmt(sumRec)}`:''}</div>
       ${toggle}
       ${members}
     </div>`;
@@ -1514,7 +1514,7 @@ function qaTreeTip(A,name){
   if(m.missing)return name+'：底表无记录';
   const subj=m.subjArr.join('、')||'—';
   const timeTxt=m.timeAvg==null?'—':m.timeAvg.toFixed(2)+'′';
-  return `<b>${name}</b><br/>累计学员：${fmt(m.stuAll)}<br/>答疑学员（上月）：${fmt(m.prevStu)}<br/>上月接单：${fmt(m.prevRec)}<br/>平均时效：${timeTxt}<br/>科目：${subj}`;
+  return `<b>${name}</b><br/>累计学员：${fmt(m.stuAll)}<br/>本月答疑学员：${fmt(m.curStu)}<br/>本月接单：${fmt(m.curRec)}<br/>平均时效：${timeTxt}<br/>科目：${subj}`;
 }
 function renderQaTreeChart(A){
   const c=chart('qaTreeChart');if(!c)return;
@@ -1995,6 +1995,18 @@ function qaDrill(){
   openModal('答疑老师名单（'+rows.length+' 人）','群量 = 去重学员数；科目标签为该科接单量；头像为姓名首字生成',html,null);
   $('mBody').querySelectorAll('button[data-lib]').forEach(b=>b.addEventListener('click',()=>{state.modalLib=b.dataset.lib;qaDrill();}));
 }
+function qaTeamDrill(kind){
+  const names=kind==='full'
+    ? [QA_TREE.boss,...QA_TREE.leaders.map(l=>l.name)]
+    : QA_TREE.leaders.flatMap(l=>l.members);
+  const rows=names.map(n=>({n,m:qaNodeMetric(LASTA,n)}));
+  const title=kind==='full'?'全职团队名单':'兼职团队名单';
+  const html='<table><thead><tr><th>姓名</th><th>科目</th><th class="num">本月答疑学员</th><th class="num">本月接单</th><th class="num">平均时效</th></tr></thead><tbody>'+
+    rows.map(r=>{const t=r.m.timeAvg==null?'—':r.m.timeAvg.toFixed(2)+'′';
+      return `<tr><td>${avatar(r.n)}${r.n}</td><td>${subjChips(r.m.subjArr)}</td><td class="num">${fmt(r.m.curStu)}</td><td class="num">${fmt(r.m.curRec)}</td><td class="num">${t}</td></tr>`;}).join('')+
+    '</tbody></table>';
+  openModal(title+'（'+rows.length+' 人）','本月口径为最新月份；平均时效来自导入的答疑时效表',html,null);
+}
 function svDrill(){
   const rows=Object.entries(LASTA.sv).map(([n,p])=>({n,stu:p.stu.size,rec:p.rec})).sort((a,b)=>b.stu-a.stu);
   const html='<table><thead><tr><th>姓名</th><th class="num">群量(学员)</th><th class="num">科目数</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${avatar(r.n)}${r.n}</td><td class="num">${fmt(r.stu)}</td><td class="num">${fmt(r.rec)}</td></tr>`).join('')+'</tbody></table>';
@@ -2188,7 +2200,7 @@ function bind(){
       else setRegionFocus({type:'prov',provName:DATA.provs[+p]});
     }
   });
-  const kpiDrillMap={agent:kpiDrillAgents,shop:kpiDrillShops,active:kpiDrillActive,top10:kpiDrillTop10,unmarked:kpiDrillUnmarked};
+  const kpiDrillMap={agent:kpiDrillAgents,shop:kpiDrillShops,active:kpiDrillActive,top10:kpiDrillTop10,unmarked:kpiDrillUnmarked,qaFull:()=>qaTeamDrill('full'),qaPart:()=>qaTeamDrill('part')};
   document.querySelectorAll('.kpi.click[data-kpi]').forEach(el=>el.addEventListener('click',()=>kpiDrillMap[el.dataset.kpi]()));
   seg('growthSeg','growth',()=>renderCalc());
   $('resetExpBtn').addEventListener('click',()=>{localStorage.removeItem(EXP_KEY);renderCalc();});
