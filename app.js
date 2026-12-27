@@ -1459,7 +1459,7 @@ function qaNodeMetric(A,name){
     prevStu:stuImport!=null?stuImport:(pk!=null&&p.mStu[pk]?p.mStu[pk].size:0),
     prevRec:pk!=null?(p.mRec[pk]||0):0,
     stuFromImport:stuImport!=null,
-    stuAll:p.stu.size,
+    stuAll:p.rec,
     avg:last3Avg(p,A.nM),
     rec:p.rec,
     subjArr:qs,
