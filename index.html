@@ -303,9 +303,31 @@ html.mq-mobile th,html.mq-mobile td{padding:6px 7px;font-size:12px}
 html.mq-mobile .tblwrap{max-height:55vh}
 html.mq-mobile .snap{grid-template-columns:repeat(2,1fr)}
 html.mq-mobile .mbox{max-width:94vw;padding:16px}
+
+/* ---------- 登录门禁 ---------- */
+.login-gate{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1c2b57,#2f54eb);padding:20px}
+.login-gate.hide{display:none}
+.login-box{background:#fff;border-radius:16px;padding:34px 30px;width:320px;max-width:100%;box-shadow:0 18px 50px rgba(15,25,60,.3);text-align:center}
+.login-box .login-logo{width:46px;height:46px;border-radius:12px;background:var(--brand-soft);color:var(--brand-d);font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.login-box h2{font-size:17px;margin-bottom:22px;color:var(--ink)}
+.login-box input{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:14px;margin-bottom:12px;outline:none}
+.login-box input:focus{border-color:var(--brand-line)}
+.login-box button{width:100%;border:0;background:var(--brand);color:#fff;border-radius:9px;padding:11px;font-size:14px;font-weight:600;cursor:pointer}
+.login-box button:hover{background:var(--brand-d)}
+.login-err{color:var(--red);font-size:12.5px;margin-top:10px;min-height:16px}
 </style>
 </head>
 <body>
+<div id="loginGate" class="login-gate">
+  <div class="login-box">
+    <div class="login-logo">管</div>
+    <h2>学管团队数据看板</h2>
+    <input type="text" id="gateUser" placeholder="账号" autocomplete="username">
+    <input type="password" id="gatePass" placeholder="密码" autocomplete="current-password">
+    <button id="gateLogin">登录</button>
+    <div class="login-err" id="gateErr"></div>
+  </div>
+</div>
 <header class="topbar">
   <button class="nav-toggle" id="navToggle" title="收起 / 展开菜单">☰</button>
   <div class="brand">
@@ -319,6 +341,7 @@ html.mq-mobile .mbox{max-width:94vw;padding:16px}
     <button class="btn" id="importBtn">导入新底表</button>
     <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none">
     <span id="importMsg"></span>
+    <button class="btn" id="logoutBtn" title="退出登录">退出</button>
   </div>
 </header>
 <div class="shell">
@@ -660,8 +683,8 @@ html.mq-mobile .mbox{max-width:94vw;padding:16px}
 <script src="assets/xlsx.full.min.js"></script>
 <script src="assets/china.js"></script>
 <script src="assets/cities.js?v=55"></script>
-<script src="data.js?v=108"></script>
-<script src="teachers.js?v=108"></script>
-<script src="app.js?v=108"></script>
+<script src="data.js?v=109"></script>
+<script src="teachers.js?v=109"></script>
+<script src="app.js?v=109"></script>
 </body>
 </html>

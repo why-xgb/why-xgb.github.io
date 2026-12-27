@@ -179,12 +179,13 @@ function renderQaTime(){
   renderQaKpi();
 }
 
-/* 当日有效：个人自用离线版，不做账号密码校验；本地仅记当天日期，跨天自动重置旧标记 */
-const SESS_KEY = 'wz_sess';
-function readSession(){ try{ return localStorage.getItem(SESS_KEY) === todayStr(); }catch(e){ return false; } }
-function sessionValid(){ return Promise.resolve(readSession()); }
-function setGate(){ /* 不再弹门禁 */ }
-function markSession(){ try{ localStorage.setItem(SESS_KEY, todayStr()); }catch(e){} }
+/* 登录门禁：前端静态校验，仅防普通访客；sessionStorage 记当次会话，关闭标签页重开需重登 */
+const GATE_USER = '17269790613';
+const GATE_PASS = 'im790613';
+const GATE_KEY = 'wz_login';
+function gatePassed(){ try{ return sessionStorage.getItem(GATE_KEY) === '1'; }catch(e){ return false; } }
+function markGate(){ try{ sessionStorage.setItem(GATE_KEY, '1'); }catch(e){} }
+function clearGate(){ try{ sessionStorage.removeItem(GATE_KEY); }catch(e){} }
 
 function courseInfo(name){
   let stage='其他';
@@ -2305,14 +2306,32 @@ function bind(){
   window.addEventListener('hashchange',()=>showView((location.hash||'').replace('#/','')||'overview'));
 }
 
-rebuildMeta();initMonthSelects();bind();
 const mqMobile=window.matchMedia('(max-width:900px)');
 function applyMq(){document.documentElement.classList.toggle('mq-mobile',mqMobile.matches);requestAnimationFrame(()=>{Object.values(charts).forEach(c=>c.resize());syncSlider();});}
-if(mqMobile.addEventListener)mqMobile.addEventListener('change',applyMq);else mqMobile.addListener(applyMq);
-applyMq();
-if(window.__CHINA__){echarts.registerMap('china',window.__CHINA__);mapNames=window.__CHINA__.features.map(f=>f.properties.name);}
-buildCityCoords();
-renderAll();
-showView((location.hash||'').replace('#/','')||'overview');
-markSession();
+
+let booted=false;
+function boot(){
+  if(booted)return;booted=true;
+  rebuildMeta();initMonthSelects();bind();
+  if(mqMobile.addEventListener)mqMobile.addEventListener('change',applyMq);else mqMobile.addListener(applyMq);
+  applyMq();
+  if(window.__CHINA__){echarts.registerMap('china',window.__CHINA__);mapNames=window.__CHINA__.features.map(f=>f.properties.name);}
+  buildCityCoords();
+  renderAll();
+  showView((location.hash||'').replace('#/','')||'overview');
+}
+function hideGate(){ const g=$('loginGate'); if(g)g.classList.add('hide'); }
+
+const gate=$('loginGate'), gUser=$('gateUser'), gPass=$('gatePass'), gErr=$('gateErr'), gLogin=$('gateLogin'), logout=$('logoutBtn');
+function doLogin(){
+  const u=(gUser.value||'').trim(), p=(gPass.value||'').trim();
+  if(u===GATE_USER && p===GATE_PASS){ gErr.textContent=''; markGate(); hideGate(); boot(); }
+  else { gErr.textContent='账号或密码不正确，请重试'; gPass.focus(); }
+}
+gLogin.addEventListener('click',doLogin);
+gPass.addEventListener('keydown',e=>{ if(e.key==='Enter')doLogin(); });
+gUser.addEventListener('keydown',e=>{ if(e.key==='Enter')gPass.focus(); });
+if(logout)logout.addEventListener('click',()=>{ clearGate(); location.reload(); });
+
+if(gatePassed()){ hideGate(); boot(); }
 })();
